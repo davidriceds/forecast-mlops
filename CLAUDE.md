@@ -1,13 +1,41 @@
-Read CLAUDE.md. We're doing milestone 0 (setup), one step at a time.
-Before each step, explain what you're doing, why, and how it fits the
-repo. Wait for my OK before moving on. Steps:
-1. uv init in this existing repo (Python 3.12). Walk me through each
-   section of pyproject.toml.
-2. Add dev dependencies: ruff, pytest, pre-commit.
-3. Configure ruff in pyproject.toml; explain the choices.
-4. Add a pre-commit config that runs ruff; explain what hooks are.
-5. Create a src/forecast_mlops package and a tests/ folder with one
-   trivial passing test; explain how pytest finds it.
-6. Stub a data loader with a config-selected source. Download nothing.
-7. Make sure .gitignore contains data/, .env and mlruns/.
-Commit after each step with a clear message. Do not push.
+# forecast-mlops
+
+A small, production-style forecasting service built to demonstrate and
+practise MLOps: tests, packaging, containers, CI/CD, deployment,
+monitoring and rollback. The model is deliberately simple; the delivery
+practices are the point.
+
+## Working style (important)
+- The owner is learning. Before each change, explain what you are doing,
+  why, and how it fits the wider repo and MLOps picture.
+- Work in small steps and small commits. Show diffs; do not batch big changes.
+- Leave the core logic (tests for key functions, drift check, promotion
+  logic) for the owner to write. Offer hints and review instead.
+- Ask before adding dependencies, running anything that costs money, or
+  touching cloud resources.
+
+## Hard rules
+- Never commit data. `data/` is git-ignored. No raw rows, samples or
+  screenshots of data tables anywhere in the repo.
+- Never commit secrets (`.env`, keys, tokens). Use environment variables
+  or Codespaces secrets.
+- Data comes from a swappable loader (config-selected source). Default
+  source: the M5 Forecasting dataset, downloaded by the user under
+  Kaggle's rules (non-commercial use; no redistribution).
+- No public endpoints serving model output. Run, demo, tear down.
+
+## Stack (decided so far)
+- Python, managed with uv; config in `pyproject.toml`
+- ruff (lint + format), pytest, pre-commit
+- Later: LightGBM (quantile), FastAPI, Docker, GitHub Actions, AWS
+
+## Milestones
+0 setup, 1 model and package, 2 tracking, 3 serve, 4 containerise and CI,
+5 deploy, 6 monitor, 7 release and rollback, 8 scheduled retrain,
+9 README and runbook, 10 optional Terraform.
+
+## Commands
+(Add as they are built: install, test, lint, run.)
+
+## Decisions log
+(Append dated entries as choices are made.)

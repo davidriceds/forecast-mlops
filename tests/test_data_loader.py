@@ -9,7 +9,7 @@ def write_config(tmp_path, source):
     return path
 
 
-@pytest.mark.parametrize("source", ["local", "remote"])
+@pytest.mark.parametrize("source", ["m5", "remote"])
 def test_config_selects_source(tmp_path, monkeypatch, source):
     monkeypatch.setitem(SOURCES, source, lambda: f"{source} data")
     assert load_data(write_config(tmp_path, source)) == f"{source} data"
@@ -22,4 +22,4 @@ def test_unknown_source_is_rejected(tmp_path):
 
 def test_sources_are_stubs(tmp_path):
     with pytest.raises(NotImplementedError):
-        load_data(write_config(tmp_path, "local"))
+        load_data(write_config(tmp_path, "m5"))

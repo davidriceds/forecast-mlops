@@ -4,8 +4,8 @@ import tomllib
 from pathlib import Path
 
 
-def _load_local():
-    raise NotImplementedError("The local data source is not implemented yet.")
+def _load_m5():
+    raise NotImplementedError("The M5 data source is not implemented yet.")
 
 
 def _load_remote():
@@ -13,7 +13,7 @@ def _load_remote():
 
 
 SOURCES = {
-    "local": _load_local,
+    "m5": _load_m5,
     "remote": _load_remote,
 }
 

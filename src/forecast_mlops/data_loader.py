@@ -35,6 +35,10 @@ def _load_m5(settings: dict) -> pl.LazyFrame:
     )
 
     if stores:
+        known = sales.select(pl.col("store_id").unique()).collect()["store_id"]
+        unknown = sorted(set(stores) - set(known))
+        if unknown:
+            raise ValueError(f"Unknown stores {unknown}. Choose from: {sorted(known)}")
         sales = sales.filter(pl.col("store_id").is_in(stores))
         prices = prices.filter(pl.col("store_id").is_in(stores))
 

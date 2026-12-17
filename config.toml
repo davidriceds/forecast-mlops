@@ -1,2 +1,6 @@
 [data]
 source = "m5"
+
+[data.m5]
+path = "data/m5"
+stores = ["CA_1"]  # an empty list means all 10 stores

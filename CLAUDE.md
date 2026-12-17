@@ -81,6 +81,9 @@ Plan rules:
   downloaded by the user into `data/`; `remote` is undefined for now.
 - 2026-12-13: Only the top-level `/data/` folder is git-ignored, so code can
   live in a `data` subpackage.
-- 2026-12-17: polars for data loading and features (lazy mode keeps the full
-  M5 table within the codespace's memory). Convert to NumPy for LightGBM;
-  pandas only where a tool requires it.
+- 2026-12-17: polars for data loading and features. Convert to NumPy for
+  LightGBM; pandas only where a tool requires it.
+- 2026-12-17: Develop on one store (`CA_1`). Loading all 10 stores at once
+  passed 3.8 GB and was stopped, so it is not safe in the 8 GB codespace.
+- 2026-12-17: The loader sorts by store, item and date, because lag features
+  depend on row order.

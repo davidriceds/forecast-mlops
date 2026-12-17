@@ -32,11 +32,40 @@ practices are the point.
 - Later: LightGBM (quantile), FastAPI, Docker, GitHub Actions, AWS
 
 ## Milestones
-Current: 0 is done; 1 is next.
+Current: 0 is done. Following the three-week plan below, at step 1
+(milestone 1).
 
 0 setup, 1 model and package, 2 tracking, 3 serve, 4 containerise and CI,
 5 deploy, 6 monitor, 7 release and rollback, 8 scheduled retrain,
 9 README and runbook, 10 optional Terraform.
+
+## Three-week plan (added 2026-12-17)
+Takes priority over the milestone order above until it's done. The
+milestones remain the long-term roadmap; everything not listed here waits
+(tracking, CI, deploy, AWS, monitoring).
+1. Milestone 1: M5 loader, quantile LightGBM, saved model, input schema,
+   tests.
+2. Milestone 3: FastAPI service, batch job, small load test. Local only.
+3. LangGraph flow, no LLM: forecast, sense check, owner approval, output.
+4. Dockerfile, taught step by step (images and containers). No CI yet.
+5. Markdown pricing after the sense check. Fixed code picks the price on
+   simulated demand with a stated price response, compared with a simple
+   rule. Scenarios: base, discounts work less well, demand above
+   forecast, low stock (no markdown).
+6. LLM step (Gemini free tier) for a retail merchandiser: recommendation,
+   why, assumptions, what would change it, what to check. Includes a rules
+   document lookup and a small evaluation set covering the scenarios. The
+   LLM explains only; it never picks the price.
+7. Only if time: hierarchical reconciliation.
+
+Plan rules:
+- Never send M5 rows to the LLM, only summaries and simulated scenarios.
+- The owner writes the sense-check rules and the LLM evaluation cases.
+  The owner sets the price response; Claude builds the pricing framework
+  and simple rule for review.
+- New tools (LangGraph, Gemini SDK, pydantic) still need approval before
+  being added. The Gemini key lives in `.env` or Codespaces secrets; ask
+  before the first real API call.
 
 ## Commands
 - Install: `uv sync`

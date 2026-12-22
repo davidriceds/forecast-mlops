@@ -9,8 +9,11 @@ practices are the point.
 - The owner is learning. Before each change, explain what you are doing,
   why, and how it fits the wider repo and MLOps picture.
 - Work in small steps and small commits. Show diffs; do not batch big changes.
-- Leave the core logic (tests for key functions, drift check, promotion
-  logic) for the owner to write. Offer hints and review instead.
+- The owner writes the core logic, with Claude assisting: tests for key
+  functions, the sense-check rules, the LLM evaluation cases, and the drift
+  check (statistic and threshold logic). Offer hints, edge cases and review;
+  do not hand over finished versions unless asked. Claude builds the
+  plumbing around them (loading, wiring, logging, framework code).
 - Ask before adding dependencies, running anything that costs money, or
   touching cloud resources.
 - Commit locally after each approved step. Never push without being asked.
@@ -25,14 +28,25 @@ practices are the point.
   Kaggle's rules (non-commercial use; no redistribution).
 - Tests use small, made-up data, never rows copied from M5.
 - No public endpoints serving model output. Run, demo, tear down.
+- Never send M5 rows to the LLM, only summaries and simulated scenarios.
 
-## Stack (decided so far)
+## Stack
+Decided:
 - Python, managed with uv; config in `pyproject.toml`
 - ruff (lint + format), pytest, pre-commit
-- Later: LightGBM (quantile), FastAPI, Docker, GitHub Actions, AWS
+- polars for data, converted to NumPy for LightGBM
+- Docker through the docker-in-docker devcontainer feature
+- Plotting: seaborn (static), plotly (interactive)
+
+Chosen but not yet added (each needs approval when first needed):
+LightGBM (quantile), pydantic, FastAPI and uvicorn, a load-test tool,
+seaborn, plotly, Gemini SDK, an embeddings route, LangGraph.
+
+Long-term roadmap only: GitHub Actions, AWS.
 
 ## Milestones
-Current: 0 is done. Following the plan below, at step 1 (milestone 1).
+Current: 0 is done. Following the plan below, at part 1, step 1
+(milestone 1).
 
 0 setup, 1 model and package, 2 tracking, 3 serve, 4 containerise and CI,
 5 deploy, 6 monitor, 7 release and rollback, 8 scheduled retrain,
@@ -54,7 +68,7 @@ Stop after step 4. Do not start part 2 unless the owner asks.
    few backtested feature subsets, accuracy weighed against training time.
 3. Milestone 3: FastAPI service, batch job, small load test. Local only.
 4. Dockerfile, taught step by step (images and containers). Local only: no
-   registry push, no CI. Uses the docker-in-docker devcontainer feature.
+   registry push, no CI.
 
 Part 2, for interview 2 if we get that far:
 5. Sense check (owner writes the rules), then markdown pricing: fixed code
@@ -74,18 +88,13 @@ Part 2, for interview 2 if we get that far:
    reconciliation (needs more than CA_1).
 
 Plan rules:
-- Never send M5 rows to the LLM, only summaries and simulated scenarios.
 - The LLM explains only; it never picks a price or any other decision.
-- The owner writes the sense-check rules, the LLM evaluation cases, the
-  drift check, and tests for key functions. The owner sets the price
-  response; Claude builds the pricing framework and simple rule for review.
+- The owner sets the price response; Claude builds the pricing framework
+  and simple rule for review.
 - Backtest results are kept as aggregate metrics only, never data rows.
-- Plotting: seaborn for static plots, plotly for interactive ones. Only
-  simulated or aggregate output is ever committed.
-- New tools (lightgbm, pydantic, FastAPI, a load-test tool, seaborn,
-  plotly, Gemini SDK, an embeddings route, LangGraph) need approval before
-  being added. The Gemini key lives in `.env` or Codespaces secrets; ask
-  before the first real API call, including embeddings.
+- Only simulated or aggregate output (including charts) is ever committed.
+- The Gemini key lives in `.env` or Codespaces secrets; ask before the
+  first real API call, including embeddings.
 
 ## Commands
 - Install: `uv sync`
@@ -115,3 +124,6 @@ Plan rules:
 - 2026-12-22: Plotting with seaborn (static) and plotly (interactive); both
   are added only when first needed. Seaborn brings pandas, which is
   acceptable as "a tool requires it".
+- 2026-12-22: The owner writes tests for key functions and the drift check
+  (statistic and threshold logic) with Claude assisting; Claude writes the
+  surrounding plumbing.

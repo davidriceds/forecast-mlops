@@ -76,6 +76,51 @@ training origin must be at least 4 weeks before the first test origin,
 otherwise training targets overlap the test period. Folds are time-ordered
 only, never random.
 
-### Notes for later sections
-- Section 2: the candidate pool, one line per feature with its reason.
-- Section 3: how the probe features and the importance floor will be used.
+## 2. EDA plan
+
+Purpose: propose the lag and window set (D4), the target transformation and
+the metric. EDA proposes; the backtest decides.
+
+### Rules
+- **Hold-out first.** Fix the final hold-out period before any plot is made
+  (length **OPEN**, roughly the last 6 months). EDA uses the training period
+  only, because choosing lags or transforms from a plot is a form of selection.
+- **Normalise within item.** Pooled statistics are dominated by item scale.
+  Divide by the item's trailing mean, or compute per item and summarise the
+  distribution across items.
+- **No normality-based tools.** No Pearson, no VIF, no pooled autocorrelation.
+- **Charts stay local.** EDA charts go to a git-ignored folder. Only written
+  findings, with their numbers, are committed.
+
+### Target
+- Per-item distributions of mean weekly units, share of zero weeks, and max
+  to median ratio.
+- Demand pattern by Syntetos-Boylan: average demand interval against the
+  squared coefficient of variation of non-zero demand.
+- Volume concentration (Lorenz) curve.
+- Variance against mean on log-log axes, to guide loss and transformation.
+  Quantiles commute with monotone transforms, so `log1p(units)` is a valid
+  option for the quantile model.
+
+### Features
+- Price as discount depth against the item's regular price (history up to the
+  point in time only), not absolute price.
+- Share of weeks each event and SNAP flag is active.
+- Missingness against launch date: null price means not yet on sale.
+
+### Association
+- Feature to feature: Spearman on within-item normalised values, clustered by
+  1 - |Spearman| to show redundant groups.
+- Feature to target: binned lift plots (units relative to item baseline).
+- Lags: autocorrelation of the normalised log1p series per item, summarised by
+  median and spread per lag. Lag 52 is noisy with about 5 years of data.
+- Price response: units against baseline by discount depth.
+
+### Outputs
+- A candidate lag and window list (closes D4).
+- A decision on the target transformation, with the evidence.
+- Notes on anything that surprised us.
+
+## Notes for later sections
+- Section 3: the candidate pool, one line per feature with its reason.
+- Section 4: how the probe features and the importance floor will be used.

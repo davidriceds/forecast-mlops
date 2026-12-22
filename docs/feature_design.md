@@ -134,6 +134,38 @@ the metric. EDA proposes; the backtest decides.
 - A decision on the target transformation, with the evidence.
 - Notes on anything that surprised us.
 
+### Findings 1: target distribution (`eda/target_distribution.py`)
+Training period only, `CA_1`, 3,039 items with at least one priced week (10
+never priced in the training weeks). Active weeks start at the first price week.
+
+- **Most items sell most weeks at weekly level.** Syntetos-Boylan pattern:
+  smooth 1,761 items (82% of units), intermittent 914 (12%), lumpy 178 (2%),
+  erratic 114 (5%), too short (< 26 active weeks) 72. Median zero-week share
+  is 8% for smooth items and about 38% for intermittent and lumpy ones.
+  These cutoffs come from forecasting literature that mostly used coarser
+  data. Weekly aggregation hides much of the daily intermittency, so the
+  labels are not comparable with daily M5 results.
+- **Volume is concentrated.** The top 10% of items carry 54% of units, the
+  top 20% carry 70%, the top 50% carry 91%. A volume-weighted error metric
+  mostly measures the head of the range; an unweighted one gives the long
+  tail equal say. We need to state which one we report, and probably both.
+- **Variance grows faster than Poisson.** On log-log axes, variance against
+  mean has a slope of about 1.5 (Poisson is 1, variance proportional to the
+  mean squared is 2). Noise is larger for big items, so a single constant-
+  error loss would be dominated by them. Quantile loss on raw units works but
+  the spread differs by item size.
+- **Item level is roughly log-normal.** Mean weekly units per item is close to
+  symmetric on a log scale, which supports testing `log1p(units)` for the
+  target.
+
+Implications to test, not decisions yet:
+- Backtest raw units against `log1p(units)` for the quantile model.
+- Report error by pattern group and by volume band, not one pooled number.
+- A scale-free metric (error relative to a naive forecast) lets small and
+  large items be compared.
+- `weeks_of_history` and an intermittency feature matter for the 72 short
+  items and the 38%-zero groups.
+
 ## Notes for later sections
 - Section 3: the candidate pool, one line per feature with its reason.
 - Section 4: how the probe features and the importance floor will be used.

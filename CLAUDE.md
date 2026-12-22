@@ -32,40 +32,60 @@ practices are the point.
 - Later: LightGBM (quantile), FastAPI, Docker, GitHub Actions, AWS
 
 ## Milestones
-Current: 0 is done. Following the three-week plan below, at step 1
-(milestone 1).
+Current: 0 is done. Following the plan below, at step 1 (milestone 1).
 
 0 setup, 1 model and package, 2 tracking, 3 serve, 4 containerise and CI,
 5 deploy, 6 monitor, 7 release and rollback, 8 scheduled retrain,
 9 README and runbook, 10 optional Terraform.
 
-## Three-week plan (added 2026-12-17)
+## Plan (revised 2026-12-22)
 Takes priority over the milestone order above until it's done. The
 milestones remain the long-term roadmap; everything not listed here waits
-(tracking, CI, deploy, AWS, monitoring).
-1. Milestone 1: M5 loader, quantile LightGBM, saved model, input schema,
-   tests.
-2. Milestone 3: FastAPI service, batch job, small load test. Local only.
-3. LangGraph flow, no LLM: forecast, sense check, owner approval, output.
-4. Dockerfile, taught step by step (images and containers). No CI yet.
-5. Markdown pricing after the sense check. Fixed code picks the price on
-   simulated demand with a stated price response, compared with a simple
-   rule. Scenarios: base, discounts work less well, demand above
-   forecast, low stock (no markdown).
+(tracking, CI, deploy, AWS, full monitoring, Terraform).
+
+The plan has two parts, matching the interview stages. Focus on closing the
+gaps for interview 1 first; move on to part 2 only when part 1 is done.
+
+Part 1, before interview 1 (active until 5 January 2027): steps 1-4 only.
+Stop after step 4. Do not start part 2 unless the owner asks.
+1. Milestone 1: M5 loader (aggregate to weekly, 1-4 week horizon),
+   quantile LightGBM, saved model, input schema, tests.
+2. Feature pruning: random probe features to set an importance floor, a
+   few backtested feature subsets, accuracy weighed against training time.
+3. Milestone 3: FastAPI service, batch job, small load test. Local only.
+4. Dockerfile, taught step by step (images and containers). Local only: no
+   registry push, no CI. Uses the docker-in-docker devcontainer feature.
+
+Part 2, for interview 2 if we get that far:
+5. Sense check (owner writes the rules), then markdown pricing: fixed code
+   picks the price on simulated demand with a stated price response,
+   compared with a simple rule. Scenarios: base, discounts work less well,
+   demand above forecast, low stock (no markdown). Start thin: three
+   strategies, expected profit, one chart (simulated output only).
 6. LLM step (Gemini free tier) for a retail merchandiser: recommendation,
-   why, assumptions, what would change it, what to check. Includes a rules
-   document lookup and a small evaluation set covering the scenarios. The
-   LLM explains only; it never picks the price.
-7. Only if time: hierarchical reconciliation.
+   why, assumptions, what would change it, what to check. Document lookup
+   with embeddings, plus a small evaluation set (owner writes the cases)
+   covering the pricing scenarios. Plain Python functions; owner approval
+   before any output.
+7. Small local monitoring check: input checks, drift check with thresholds
+   from backtest variation, rolling error against a baseline, one alert
+   rule (logs a flag), a stated response.
+8. Only if time: wrap the flow in LangGraph; then hierarchical
+   reconciliation (needs more than CA_1).
 
 Plan rules:
 - Never send M5 rows to the LLM, only summaries and simulated scenarios.
-- The owner writes the sense-check rules and the LLM evaluation cases.
-  The owner sets the price response; Claude builds the pricing framework
-  and simple rule for review.
-- New tools (LangGraph, Gemini SDK, pydantic) still need approval before
+- The LLM explains only; it never picks a price or any other decision.
+- The owner writes the sense-check rules, the LLM evaluation cases, the
+  drift check, and tests for key functions. The owner sets the price
+  response; Claude builds the pricing framework and simple rule for review.
+- Backtest results are kept as aggregate metrics only, never data rows.
+- Plotting: seaborn for static plots, plotly for interactive ones. Only
+  simulated or aggregate output is ever committed.
+- New tools (lightgbm, pydantic, FastAPI, a load-test tool, seaborn,
+  plotly, Gemini SDK, an embeddings route, LangGraph) need approval before
   being added. The Gemini key lives in `.env` or Codespaces secrets; ask
-  before the first real API call.
+  before the first real API call, including embeddings.
 
 ## Commands
 - Install: `uv sync`
@@ -87,3 +107,11 @@ Plan rules:
   passed 3.8 GB and was stopped, so it is not safe in the 8 GB codespace.
 - 2026-12-17: The loader sorts by store, item and date, because lag features
   depend on row order.
+- 2026-12-22: Plan revised in two parts (interview 1, then interview 2).
+  Part 1 stops after step 4 (Dockerfile) on 5 January; pricing, LLM and
+  monitoring are part 2. LangGraph is optional and last. Weekly aggregation
+  (by `wm_yr_wk`) will replace the daily row order decision once built.
+- 2026-12-22: Docker runs through the docker-in-docker devcontainer feature.
+- 2026-12-22: Plotting with seaborn (static) and plotly (interactive); both
+  are added only when first needed. Seaborn brings pandas, which is
+  acceptable as "a tool requires it".

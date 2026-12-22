@@ -127,3 +127,8 @@ Plan rules:
 - 2026-12-22: The owner writes tests for key functions and the drift check
   (statistic and threshold logic) with Claude assisting; Claude writes the
   surrounding plumbing.
+- 2026-12-22: The loader returns weekly rows (M5 `wm_yr_wk`, Saturday to
+  Friday), sorted by store, item and week start, replacing the daily sort
+  decision. Weeks with fewer than seven days are dropped, because the last
+  M5 week is cut short. The 1-4 week horizon belongs to the target step,
+  not the loader.

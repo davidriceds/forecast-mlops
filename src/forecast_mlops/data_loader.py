@@ -8,12 +8,47 @@ import polars as pl
 ID_COLUMNS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
 
 
-def _load_m5(settings: dict) -> pl.LazyFrame:
-    """Return one row per item, store and day, with calendar and price columns.
+DAYS_PER_WEEK = 7
 
-    Rows are sorted by store, item and date, because lag features depend on row
-    order. ``sell_price`` is null when the item had no price in that store that
-    week.
+
+def aggregate_weekly(daily: pl.LazyFrame) -> pl.LazyFrame:
+    """Collapse daily rows to one row per store, item and week.
+
+    A week is an M5 ``wm_yr_wk`` (Saturday to Friday). Weeks with fewer than
+    seven days are dropped, because the last M5 week is cut short and its
+    units would look artificially low. Rows are sorted by store, item and week,
+    because lag features depend on row order.
+
+    ``units`` is summed. ``sell_price`` is constant within a week, so the first
+    value is taken (null if the item had no price). ``event_days`` counts days
+    with any event, and the ``snap_*`` columns count SNAP days in the week.
+    """
+    return (
+        daily.group_by("store_id", "item_id", "wm_yr_wk")
+        .agg(
+            pl.col("date").min().alias("week_start"),
+            pl.len().alias("n_days"),
+            pl.col("units").sum().cast(pl.Int32),
+            pl.col("sell_price").first(),
+            (
+                pl.col("event_name_1").is_not_null()
+                | pl.col("event_name_2").is_not_null()
+            )
+            .sum()
+            .cast(pl.Int8)
+            .alias("event_days"),
+            pl.col("snap_CA", "snap_TX", "snap_WI").sum(),
+        )
+        .filter(pl.col("n_days") == DAYS_PER_WEEK)
+        .drop("n_days")
+        .sort("store_id", "item_id", "week_start")
+    )
+
+
+def _load_m5(settings: dict) -> pl.LazyFrame:
+    """Return one row per store, item and week, with calendar and price columns.
+
+    ``sell_price`` is null when the item had no price in that store that week.
     """
     path = Path(settings["path"])
     stores = settings["stores"]
@@ -49,12 +84,12 @@ def _load_m5(settings: dict) -> pl.LazyFrame:
     )
     prices = prices.with_columns(pl.col("store_id", "item_id").cast(pl.Categorical))
 
-    return (
+    daily = (
         daily_sales.join(calendar, on="d", how="left")
         .join(prices, on=["store_id", "item_id", "wm_yr_wk"], how="left")
-        .drop("d", "wm_yr_wk")
-        .sort("store_id", "item_id", "date")
+        .drop("d")
     )
+    return aggregate_weekly(daily)
 
 
 def _load_remote(settings: dict) -> pl.LazyFrame:

@@ -226,3 +226,6 @@ __marimo__/
 /data/
 .env
 mlruns/
+
+# Local EDA output (charts derived from M5 are not committed)
+/eda_output/

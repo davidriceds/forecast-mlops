@@ -4,3 +4,8 @@ source = "m5"
 [data.m5]
 path = "data/m5"
 stores = ["CA_1"]  # an empty list means all 10 stores
+
+[split]
+# First week of the 52-week hold-out. Only the final check may use weeks from
+# here on. EDA, tuning and backtest folds use earlier weeks only.
+holdout_start = 2015-05-23

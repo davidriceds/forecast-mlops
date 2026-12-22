@@ -93,6 +93,11 @@ the metric. EDA proposes; the backtest decides.
   - Lag 52 is usable for hold-out rows, because history is allowed. Only
     target values and model fitting stay out of the hold-out.
   - Backtest folds for tuning sit inside the training period.
+  - In code: start every EDA and backtest script with
+    `training_period(load_data(), holdout_start())` (`split.py`). The start
+    date lives in `config.toml`.
+  - When targets are built, a training origin `T` must also have `T + 4`
+    before the hold-out start, or its target falls inside the hold-out.
 - **Normalise within item.** Pooled statistics are dominated by item scale.
   Divide by the item's trailing mean, or compute per item and summarise the
   distribution across items.

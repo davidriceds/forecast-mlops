@@ -1,6 +1,9 @@
 {
   "name": "forecast-mlops",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
   "postCreateCommand": "pip install uv && curl -fsSL https://claude.ai/install.sh | bash",
   "customizations": {
     "vscode": {

@@ -132,3 +132,7 @@ Plan rules:
   decision. Weeks with fewer than seven days are dropped, because the last
   M5 week is cut short. The 1-4 week horizon belongs to the target step,
   not the loader.
+- 2026-12-22: Calendar features (`features.py`) come from date rules, not M5
+  event names, so they also work for future weeks. Black Friday, Christmas
+  and Easter each get an in-week flag and a signed weeks-to-nearest-event
+  count clipped to +/- 8. Add an event by adding one entry to `EVENTS`.

@@ -82,9 +82,17 @@ Purpose: propose the lag and window set (D4), the target transformation and
 the metric. EDA proposes; the backtest decides.
 
 ### Rules
-- **Hold-out first.** Fix the final hold-out period before any plot is made
-  (length **OPEN**, roughly the last 6 months). EDA uses the training period
-  only, because choosing lags or transforms from a plot is a form of selection.
+- **Hold-out first.** The final 52 weeks are the hold-out: weeks starting
+  2015-05-23 to 2016-05-14 (ending 2016-05-20). The 225 earlier weeks are the
+  training period. EDA uses the training period only, because choosing lags
+  or transforms from a plot is a form of selection.
+  - 52 weeks covers the full seasonal cycle. 26 weeks would include Black
+    Friday, Christmas and Easter but miss late May to mid November.
+  - Each annual event appears once in the hold-out, so use it to confirm
+    overall error and the chosen feature subset, not to judge single events.
+  - Lag 52 is usable for hold-out rows, because history is allowed. Only
+    target values and model fitting stay out of the hold-out.
+  - Backtest folds for tuning sit inside the training period.
 - **Normalise within item.** Pooled statistics are dominated by item scale.
   Divide by the item's trailing mean, or compute per item and summarise the
   distribution across items.

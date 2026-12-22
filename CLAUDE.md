@@ -136,3 +136,6 @@ Plan rules:
   event names, so they also work for future weeks. Black Friday, Christmas
   and Easter each get an in-week flag and a signed weeks-to-nearest-event
   count clipped to +/- 8. Add an event by adding one entry to `EVENTS`.
+- 2026-12-22: Hold-out is the final 52 weeks (starting 2015-05-23 to
+  2016-05-14), to cover a full seasonal cycle. EDA and tuning use the 225
+  earlier weeks only. See `docs/feature_design.md`.

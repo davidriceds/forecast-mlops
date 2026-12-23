@@ -38,7 +38,7 @@ in a backtest those include the weeks being predicted.
 **D1. Row layout (decided).** One training row is one item at one origin `T`.
 Features are anchored at `T`: "lag 0" is week `T`, "lag 1" is week `T - 1`.
 The same features serve every horizon. Horizon is a feature or one model per
-horizon (decided in the model step). Leak-free by construction and matches
+horizon (settled by the comparison below). Leak-free by construction and matches
 serving: the API receives history up to `T` and a horizon.
 
 **D2. Price at the target week (decided).** The model is trained on historically
@@ -75,6 +75,37 @@ A training row at origin `T` has a target up to week `T + 4`. So the last
 training origin must be at least 4 weeks before the first test origin,
 otherwise training targets overlap the test period. Folds are time-ordered
 only, never random.
+
+### Model strategy for horizons 1-4 (open, settled by backtest)
+Direct and recursive forecasting are both candidates. Compare them on the same
+folds:
+
+| Strategy | Median forecast | Intervals |
+|---|---|---|
+| A. Recursive: one `h = 1` model, predictions fed back as lags | yes | calibrated afterwards (for example scaling by empirical error ratios per horizon) |
+| B. One model per horizon | yes | direct |
+| C. One global model with `h` as a feature | yes | direct |
+| D. Horizon groups, with or without `h` inside a group | not at 4 horizons | revisit if the horizon grows (for example 1-13) |
+
+What to measure:
+- Pinball loss by horizon and quantile.
+- Interval coverage by horizon (does the 10-90 interval cover about 80%?).
+  Recursive forecasting is most at risk here.
+- Whether interval width grows with `h`.
+- Training time, and the number of artefacts to serve and monitor.
+
+Expected trade-offs, to be checked and not assumed:
+- C shares structure across horizons and tends to give smoother quantiles, with
+  fewer models to serve. But the four rows from one origin are not independent
+  samples, and hyperparameters are shared across horizons.
+- B allows per-horizon features and settings. It has more models (horizons
+  times quantiles).
+- A needs the least training, but errors compound, and its intervals are not
+  direct.
+
+Fold rule for B and C: all rows from one origin stay in the same fold, and the
+purge uses the longest horizon (4 weeks) for every row. Splitting by row would
+leak.
 
 ## 2. EDA plan
 

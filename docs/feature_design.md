@@ -315,6 +315,45 @@ Candidate pool for D4 (proposals, to be pruned in step 2):
 - Rolling share of zero weeks and weeks since last sale (intermittency).
 - A same-week-last-year value, kept as a cheap test of the weak annual signal.
 
+### Findings 0: validation and aggregate series (`validate_weekly`, `eda/aggregate_series.py`)
+Validation ran on all weeks (integrity checks, not modelling choices). The
+aggregate series uses the training period only.
+
+- **All eight integrity checks pass on the real data:** no duplicate rows, null
+  or negative units, non-positive prices, week gaps or items with differing
+  week counts, no units sold without a price, no price missing after launch.
+  A frame with planted faults trips the right checks. These checks are meant to
+  become the input checks in monitoring.
+- **Growth is driven by assortment, not by demand per item.** Over four
+  consecutive 52-week blocks (relative to the first): total units x1.13, x1.26,
+  x1.28; items on sale x1.25, x1.47, x1.66; units per item on sale x0.91, x0.86,
+  x0.77. The store sells more in total, but each item sells less as the range
+  grows. The item level is therefore not stationary.
+- **The total is noisy but not spiky.** Only 3 weeks sit more than 15% from the
+  local median: the week after Black Friday in 2011 and 2012 (x0.82, x0.80) and
+  the Christmas week of 2012 (x0.84). The same post-Black-Friday dip is not seen
+  in later years.
+- **Categories show level shifts.** Household steps up in mid-2012, and Hobbies
+  falls through late 2012 then recovers in early 2013. The cause is not known
+  from this data. Shifts like these argue for category-level features and for
+  rolling-window level estimates over long fixed lags.
+- **The first weeks are left-censored.** About 1,200 items are already priced in
+  the first week, and the count climbs quickly over the first weeks. For those
+  items, "first price week" is the start of the data, not the true launch. So
+  `weeks_of_history` is capped for them. Treat it carefully.
+- **Item-level spikes are rare and spread out.** 2,955 item-weeks (0.56%) exceed
+  10 times the item's median, with no single week holding more than 29. They do
+  not cluster on one event. Pinball loss is robust to these, so clipping is not
+  needed up front.
+
+Additions to the candidate pool (D4) from this:
+- Category and department rolling mean of units (history up to `T`), to carry
+  shared level shifts.
+- Number of items on sale in the store (history up to `T`), for assortment
+  dilution.
+- Follow-up in the loader: it currently drops department and category. They are
+  needed as static attributes.
+
 ## Notes for later sections
 - Section 3: the candidate pool, one line per feature with its reason.
 - Section 4: how the probe features and the importance floor will be used.

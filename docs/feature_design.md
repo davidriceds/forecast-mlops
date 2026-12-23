@@ -67,8 +67,7 @@ the same model. No separate cold start model.
 - The backtest reports error by history length, to show the one-model choice
   holds for new items.
 
-**D4. Lag set (open).** Decided by EDA (section 2), tested by the backtest.
-Candidate lags and windows are listed after EDA, not before.
+**D4. Lag set (open).** EDA proposes (Findings 3), the backtest decides.
 
 ### Backtest rule that follows from this
 A training row at origin `T` has a target up to week `T + 4`. So the last
@@ -279,6 +278,42 @@ Implications:
   are estimated from few examples. Keep event features few, and check their
   stability across backtest folds in step 2.
 - Price variation changes over time, so the drift check should watch it.
+
+### Findings 3: autocorrelation (`eda/autocorrelation.py`)
+Training period only, `CA_1`, 2,465 items with at least 104 active weeks.
+Spearman autocorrelation per item, summarised across items (median, and 25th
+to 75th percentile). No significance bands, because they assume Gaussian noise.
+"Item-specific" removes each item's mean and the cross-item weekly average.
+
+- **Autocorrelation is positive and decays slowly.** Median 0.43 at lag 1,
+  0.32 at lag 4, 0.19 at lag 8, 0.09 at lag 13 (25th-75th percentile at lag 1:
+  0.23 to 0.62). It never turns negative.
+- **Raw and item-specific views are almost identical.** The shared weekly
+  shape across items explains little of the autocorrelation. What remains is
+  item-level persistence.
+- **Annual lags are weak.** Lags 51-53 have a median of about 0.02-0.03
+  (25th-75th percentile about -0.08 to +0.14), and lag 26 about 0.01.
+- **Volume matters.** At lag 1 the median is 0.31 for low-volume items, 0.45
+  for mid and 0.54 for high. Counts of small items are noisy, which pulls
+  correlation towards zero, so this is not necessarily weaker dynamics.
+- Seven item-lag pairs were dropped for constant series.
+
+How far to trust this:
+- A slow decay with no negative values is what a slowly moving item level
+  looks like, so part of this is level drift (non-stationarity), not short
+  memory. A weak lag-52 value does not mean there is no yearly pattern: level
+  drift and noise can hide it. The backtest has to settle that.
+- For a forecast at horizon `h`, the most recent observation (week `T`) is
+  `h` weeks before the target, so the relevant autocorrelation falls from
+  about 0.43 at `h = 1` to about 0.32 at `h = 4`. Recent history carries less
+  information at longer horizons.
+
+Candidate pool for D4 (proposals, to be pruned in step 2):
+- Lags of units at 0, 1, 2, 3 (origin-anchored, so lag 0 is week `T`).
+- Rolling mean of units over 4, 8, 13 and 26 weeks. The slow decay and the
+  noise of low-volume items both favour smoothed level estimates.
+- Rolling share of zero weeks and weeks since last sale (intermittency).
+- A same-week-last-year value, kept as a cheap test of the weak annual signal.
 
 ## Notes for later sections
 - Section 3: the candidate pool, one line per feature with its reason.

@@ -241,6 +241,45 @@ Implications to test, not decisions yet:
 - `weeks_of_history` and an intermittency feature matter for the 72 short
   items and the 38%-zero groups.
 
+### Findings 2: price, events and SNAP (`eda/feature_checks.py`)
+Training period only, `CA_1`. Regular price in this EDA is the highest price in
+the previous 13 weeks (past weeks only). A week counts as discounted at 5% off
+or more.
+
+- **Null prices are all pre-launch.** 23.5% of item-weeks have no price. All
+  of them are before the item's first price week, no item has a gap after
+  launch, and no units were sold in any null-price week. This supports the D3
+  rule that history starts at the first price week.
+- **Genuine promotions are rare.** Only 2.7% of item-weeks are discounted, and
+  984 of 3,038 items are ever discounted. When price is below regular, the
+  median depth is 7% and the 95th percentile is 23%.
+- **Most cuts are permanent.** Of 1,362 week-on-week cuts of 5% or more, only
+  24% return to the old price within 8 weeks, and only 272 items have such a
+  temporary cut. Price rises of 5% or more (2,074) outnumber cuts. The typical
+  "discounted" item shows 5.8% of weeks discounted, which is 13 of 225 weeks:
+  the length of my 13-week reference window. That is an artefact: a single
+  permanent cut looks like a discount for 13 weeks.
+- **Discounting declines over time.** The share of items 5% off or more falls
+  from about 8% in early 2011 to about 2% from 2014. Why it peaks early is not
+  established (it may be launch-period price settling). A few item-weeks show
+  depths near 100%, which looks like a data quirk.
+- **Calendar flags.** 48% of weeks contain an event day. SNAP (CA) days per
+  week: 0 days in 47% of weeks, 7 days in 13%, and the rest spread evenly.
+  Black Friday and Christmas each occur in 4 training weeks, Easter in 5.
+
+Implications:
+- Price signal in this data is thin, so the model will learn little about
+  price response from M5. This fits the plan: the price response used in the
+  pricing step is set by the owner, not learned.
+- Candidate price features: price relative to the item's recent regular price
+  (as defined by D2, from history up to `T`), weeks since last price change,
+  and week-on-week price change. The discount flag should not be read as
+  "promotion".
+- With only 4-5 occurrences of each annual event in training, event effects
+  are estimated from few examples. Keep event features few, and check their
+  stability across backtest folds in step 2.
+- Price variation changes over time, so the drift check should watch it.
+
 ## Notes for later sections
 - Section 3: the candidate pool, one line per feature with its reason.
 - Section 4: how the probe features and the importance floor will be used.

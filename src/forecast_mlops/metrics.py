@@ -52,8 +52,8 @@ def evaluate(forecasts: pl.DataFrame, by: list[str]) -> pl.DataFrame:
     - ``wspl``: scaled loss per item, weighted by history units (headline).
     - ``spl``: the same, every item counted equally.
     - ``npl``: total loss divided by total units sold.
-    Items with ``scale <= 0`` (flat history) cannot be scaled and are excluded;
-    ``items_excluded`` counts them.
+    Items whose scale is null (under two history weeks) or zero (flat history)
+    cannot be scaled and are excluded; ``items_excluded`` counts them.
     """
     usable = forecasts.filter(pl.col("scale") > 0)
     loss = pl.mean_horizontal(
@@ -78,7 +78,7 @@ def evaluate(forecasts: pl.DataFrame, by: list[str]) -> pl.DataFrame:
         npl=pl.col("sum_loss").sum() / pl.col("sum_actual").sum(),
     )
     excluded = (
-        forecasts.filter(pl.col("scale") <= 0)
+        forecasts.filter((pl.col("scale") <= 0) | pl.col("scale").is_null())
         .group_by(*by, *ITEM)
         .len()
         .group_by(*by)

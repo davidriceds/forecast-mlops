@@ -354,6 +354,53 @@ Additions to the candidate pool (D4) from this:
 - Follow-up in the loader: it currently drops department and category. They are
   needed as static attributes.
 
+### Findings 4: baselines (`eda/baseline_backtest.py`)
+Four rolling-origin folds of 26 weekly origins each, inside the training period
+(origins 2013-04-27 to 2015-04-18, horizons 1-4, quantiles 0.1, 0.5, 0.9).
+Baselines do not train. Scale and weights come from weeks before each fold.
+Metric code: `metrics.py`; folds: `backtest.py`; baselines: `baselines.py`.
+
+Headline (weighted scaled pinball loss, lower is better):
+
+| Baseline | WSPL | SPL (unweighted) | NPL |
+|---|---|---|---|
+| Trailing 4-week empirical quantiles | 0.383 | 0.417 | 0.158 |
+| Trailing 13-week empirical quantiles | **0.369** | 0.399 | 0.152 |
+| Trailing 26-week empirical quantiles | 0.378 | 0.405 | 0.154 |
+| Naive last week (no spread) | 0.546 | 0.650 | 0.232 |
+
+- **The 13-week window is the reference baseline.** It is best overall. A model
+  must beat 0.369 to add value, and skill is reported as the ratio to it.
+- **The naive point forecast is 48% worse.** Quantiles from recent history are
+  a much stronger floor than a single number.
+- **Window choice depends on horizon.** The 4-week window is best at horizon 1
+  (0.328 against 0.339) and worst at horizon 4 (0.432 against 0.395). Recent
+  data helps next week and hurts four weeks out. This is a reason to model the
+  horizons properly.
+- **Backtest variation across folds** for the 13-week baseline: 0.380, 0.381,
+  0.367, 0.354 (range 0.027, about 7% of the mean). This is the spread the
+  monitoring thresholds will use.
+- **Calibration of the 13-week baseline is off.** The share of actuals strictly
+  below the 10th percentile is 12-14% (nominal 10%). The share at or below the
+  90th percentile is about 83-84% (nominal 90%), so the upper quantile is too
+  low. The 10-90 interval covers 72% at horizon 1, falling to 69% at horizon 4
+  (nominal 80%). Coverage is worse for high-volume items (66%) than low-volume
+  (77%).
+- **Ties flatter inclusive measures.** About 20% of actuals equal the 10th
+  percentile exactly (at or below: 32.5%, strictly below: 12%), mostly zero
+  weeks. Coverage that counts equality is generous for zero-heavy items. Report
+  strict versions as well.
+
+Limitations:
+- Items launched inside a fold have no history at the fold start, so they are not
+  scored: 1.4-3.5% of rows per fold. These are the cold-start items, so the D3
+  check (error by history length) needs its own evaluation with a fallback
+  scale.
+- 33 items are excluded for a null or zero scale (under two history weeks, or
+  flat history).
+- Backtest windows overlap in calendar time with the EDA that chose the
+  candidate features. That is acceptable because the hold-out stays untouched.
+
 ## Notes for later sections
 - Section 3: the candidate pool, one line per feature with its reason.
 - Section 4: how the probe features and the importance floor will be used.

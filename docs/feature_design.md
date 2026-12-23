@@ -109,6 +109,48 @@ Fold rule for B and C: all rows from one origin stay in the same fold, and the
 purge uses the longest horizon (4 weeks) for every row. Splitting by row would
 leak.
 
+### Evaluation metrics (decided)
+The service outputs quantiles, so evaluation uses the pinball loss.
+Pinball loss for one actual `y` and predicted quantile `q` at level `tau`:
+`max(tau * (y - q), (tau - 1) * (y - q))`.
+
+**Headline: weighted scaled pinball loss (WSPL).**
+1. Average the pinball loss over test origins, horizons and quantile levels,
+   per item.
+2. Divide by the item's scale `s`: the mean absolute week-to-week change in
+   units over its active training weeks (training weeks only, so no leakage).
+3. Weight each item by its share of training-period units and sum.
+
+Also reported:
+- **Unweighted scaled pinball loss.** Same, but every item counts equally.
+  A guardrail for the long tail.
+- **Normalised pinball loss.** Total pinball loss divided by total units
+  sold. Easy to explain, but dominated by the head and not comparable across
+  items.
+- **Skill against a baseline.** The headline divided by the same metric for a
+  simple baseline: empirical quantiles of each item's last 13 weeks. Below 1
+  means the model adds value. The same baseline is used in the monitoring step.
+
+Diagnostics (not part of the headline):
+- Calibration per quantile level and horizon: the share of actuals at or below
+  the predicted quantile should be close to `tau`.
+- Coverage of the 10-90 interval (target about 80%) and its mean width, scaled
+  like the headline. Coverage alone is met by wide intervals.
+- Interval (Winkler) score: width plus a penalty for misses.
+- Quantile crossing rate (target: zero).
+
+Reporting cuts: by horizon, by demand pattern, by volume band and by history
+length. Only aggregate numbers are kept.
+
+Cautions:
+- Weekly demand is integer and many items have zero weeks. If an item has a
+  38% chance of zero, its 10th percentile is 0 and the share of actuals at or
+  below it is about 38%, not 10%. Read calibration by pattern group, and also
+  check "strictly below".
+- Items with `s = 0` (flat series) cannot be scaled. Exclude them and report
+  how many.
+- The quantile levels are open. Proposed: 0.1, 0.5, 0.9.
+
 ## 2. EDA plan
 
 Purpose: propose the lag and window set (D4), the target transformation and

@@ -77,15 +77,17 @@ otherwise training targets overlap the test period. Folds are time-ordered
 only, never random.
 
 ### Model strategy for horizons 1-4 (open, settled by backtest)
-Direct and recursive forecasting are both candidates. Compare them on the same
-folds:
+Three strategies are candidates. Compare them on the same folds:
 
 | Strategy | Median forecast | Intervals |
 |---|---|---|
 | A. Recursive: one `h = 1` model, predictions fed back as lags | yes | calibrated afterwards (for example scaling by empirical error ratios per horizon) |
 | B. One model per horizon | yes | direct |
 | C. One global model with `h` as a feature | yes | direct |
-| D. Horizon groups, with or without `h` inside a group | not at 4 horizons | revisit if the horizon grows (for example 1-13) |
+
+Horizon groups are out of scope. They apply to a much longer horizon (for
+example 1-13 weeks), where a model per horizon gets expensive: fit one model
+per group of horizons and keep `h` as a feature within the group.
 
 What to measure:
 - Pinball loss by horizon and quantile.

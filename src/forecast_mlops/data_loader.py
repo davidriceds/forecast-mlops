@@ -6,6 +6,7 @@ from pathlib import Path
 import polars as pl
 
 ID_COLUMNS = ["item_id", "dept_id", "cat_id", "store_id", "state_id"]
+STATIC_COLUMNS = ["dept_id", "cat_id"]  # fixed per item, kept on every weekly row
 
 
 DAYS_PER_WEEK = 7
@@ -22,6 +23,8 @@ def aggregate_weekly(daily: pl.LazyFrame) -> pl.LazyFrame:
     ``units`` is summed. ``sell_price`` is constant within a week, so the first
     value is taken (null if the item had no price). ``event_days`` counts days
     with any event, and the ``snap_*`` columns count SNAP days in the week.
+    The department and category (``STATIC_COLUMNS``) never change for an item,
+    so the first value is kept.
     """
     return (
         daily.group_by("store_id", "item_id", "wm_yr_wk")
@@ -30,6 +33,7 @@ def aggregate_weekly(daily: pl.LazyFrame) -> pl.LazyFrame:
             pl.len().alias("n_days"),
             pl.col("units").sum().cast(pl.Int32),
             pl.col("sell_price").first(),
+            pl.col(STATIC_COLUMNS).first(),
             (
                 pl.col("event_name_1").is_not_null()
                 | pl.col("event_name_2").is_not_null()

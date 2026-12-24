@@ -44,48 +44,35 @@ seaborn, plotly, Gemini SDK, an embeddings route, LangGraph.
 
 Long-term roadmap only: GitHub Actions, AWS.
 
-## Milestones
-Current: 0 is done. Following the plan below, at part 1, step 1
-(milestone 1).
+## Build plan (updated 24 Dec)
+Goal: a small, honest learning project that runs end to end. Before 5 Jan the scope is blocks A, B, H, C only. Stop after C.
 
-0 setup, 1 model and package, 2 tracking, 3 serve, 4 containerise and CI,
-5 deploy, 6 monitor, 7 release and rollback, 8 scheduled retrain,
-9 README and runbook, 10 optional Terraform.
+- A: M5 loader (weekly, 1-4 week horizon), quantile LightGBM, saved model, input schema, tests
+- B: FastAPI endpoint, batch job, small load test
+- H: monitoring: input checks, drift check (KS or PSI, thresholds from backtest variation), rolling error against a simple baseline, one alert rule, a stated response (retrain, roll back, fall back)
+- C: Dockerfile; explain image vs container
+- After 5 Jan only: A2 (feature pruning), E (pricing), F-lite (document lookup and eval set), D (hierarchy). Do not start these.
 
-## Plan (revised 2026-12-22)
-Takes priority over the milestone order above until it's done. The
-milestones remain the long-term roadmap; everything not listed here waits
-(tracking, CI, deploy, AWS, full monitoring, Terraform).
+## EDA rules
+- EDA exists to inform the model and feature design for block A. Keep it to about one session; write findings as a short summary in words in the decisions log.
+- Never commit rows, samples, plots of raw data or screenshots. Notebooks, if kept, are cleared of outputs and git-ignored.
 
-The plan has two parts, matching the interview stages. Focus on closing the
-gaps for interview 1 first; move on to part 2 only when part 1 is done.
+## LLM and data rules
+- Never send M5 rows or anything personal or employer-related to any LLM or external service. Synthetic data or summary numbers only.
 
-Part 1, before interview 1 (active until 5 January 2027): steps 1-4 only.
-Stop after step 4. Do not start part 2 unless the owner asks.
-1. Milestone 1: M5 loader (aggregate to weekly, 1-4 week horizon),
-   quantile LightGBM, saved model, input schema, tests.
-2. Feature pruning: random probe features to set an importance floor, a
-   few backtested feature subsets, accuracy weighed against training time.
-3. Milestone 3: FastAPI service, batch job, small load test. Local only.
-4. Dockerfile, taught step by step (images and containers). Local only: no
-   registry push, no CI.
+## Dependencies
+- Pre-approved: lightgbm, scipy, fastapi, uvicorn, httpx. Ask before anything else.
 
-Part 2, for interview 2 if we get that far:
-5. Sense check (owner writes the rules), then markdown pricing: fixed code
-   picks the price on simulated demand with a stated price response,
-   compared with a simple rule. Scenarios: base, discounts work less well,
-   demand above forecast, low stock (no markdown). Start thin: three
-   strategies, expected profit, one chart (simulated output only).
-6. LLM step (Gemini free tier) for a retail merchandiser: recommendation,
-   why, assumptions, what would change it, what to check. Document lookup
-   with embeddings, plus a small evaluation set (owner writes the cases)
-   covering the pricing scenarios. Plain Python functions; owner approval
-   before any output.
-7. Small local monitoring check: input checks, drift check with thresholds
-   from backtest variation, rolling error against a baseline, one alert
-   rule (logs a flag), a stated response.
-8. Only if time: wrap the flow in LangGraph; then hierarchical
-   reconciliation (needs more than CA_1).
+## Plan (revised 24 Dec)
+Supersedes the 22 Dec plan. The "Build plan" section above sets the order for part 1.
+
+Part 1, before interview 1 (active until 5 January 2027): blocks A, B, H, C only, in that order. Stop after C. Do not start part 2 unless the owner asks.
+
+Part 2, for interview 2 if we get that far, in this order:
+1. A2: feature pruning: random probe features to set an importance floor, a few backtested feature subsets, accuracy weighed against training time.
+2. Sense check (owner writes the rules), then markdown pricing: fixed code picks the price on simulated demand with a stated price response, compared with a simple rule. Scenarios: base, discounts work less well, demand above forecast, low stock (no markdown). Start thin: three strategies, expected profit, one chart (simulated output only).
+3. LLM step (Gemini free tier) for a retail merchandiser: recommendation, why, assumptions, what would change it, what to check. Document lookup with embeddings, plus a small evaluation set (owner writes the cases) covering the pricing scenarios. Plain Python functions; owner approval before any output.
+4. Only if time: wrap the flow in LangGraph; then hierarchical reconciliation (needs more than CA_1).
 
 Plan rules:
 - The LLM explains only; it never picks a price or any other decision.
@@ -139,3 +126,6 @@ Plan rules:
 - 2026-12-22: Hold-out is the final 52 weeks (starting 2015-05-23 to
   2016-05-14), to cover a full seasonal cycle. EDA and tuning use the 225
   earlier weeks only. See `docs/feature_design.md`.
+- 2026-12-24: Plan resequenced. Part 1 is now A, B, H (monitoring and drift, required), C. Feature pruning (A2) moved to part 2. EDA continues but only to inform block A's model and feature design.
+- 2026-12-24: EDA closed. Detail and aggregate figures are in `docs/feature_design.md`, scripts in `eda/`, charts stay local. What it decided: (1) The data is clean, and null prices occur only before launch, so an item's history starts at its first price week. Many items were already on sale when the data starts, so their history length is capped. (2) Demand is mostly steady with a heavy head: a minority of items carry most volume, and noise grows faster than Poisson as volume rises. So use quantile loss on raw units, and report the volume-weighted scaled pinball loss as the headline with the unweighted version alongside. (3) An item's recent level matters most. Autocorrelation is positive and fades slowly, the item-level yearly signal is weak, and a widening range lowers units per item. So use short lags and rolling means, not long lags. (4) The price signal is thin: promotions are rare and most cuts are permanent. Keep price features few, and do not expect the model to learn price response from M5. (5) Each annual event has only a handful of examples, so keep calendar event features few. (6) The bar to beat is the trailing 13-week empirical quantile baseline. It clearly beats a naive forecast but its intervals are too narrow, and its spread across folds feeds the drift thresholds in block H. (7) Parked until after 5 Jan: hierarchy seasonality, feature clustering, lift plots, series descriptors.
+- 2026-12-24: Block A design approved. One row per item, origin T and horizon h, with features anchored at T: lags 0-3, rolling means over 4, 13 and 26 weeks, zero share and weeks since last sale, weeks of history, price for week T+h relative to the recent regular price, calendar and SNAP features of week T+h, department and category. One global LightGBM model per quantile (0.1, 0.5, 0.9) with h as a feature, trained on raw units (log1p checked once), defaults with early stopping and no tuning. Evaluated on the four existing folds against the 13-week baseline, with the hold-out run once at the end. Model files and a small metadata file go in a git-ignored folder. Per-horizon, recursive, pruning and tuning are documented alternatives, not built before 5 Jan. The owner writes the key tests (fold purge, pinball, leakage).
